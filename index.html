@@ -1,0 +1,1434 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Проверка цветной и ч/б залитости</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #0b0b0f;
+      --card: #ffffff;
+      --text: #101114;
+      --muted: #666b76;
+      --dark: #111;
+      --soft: #f5f5f6;
+      --border: #dfdfe3;
+      --danger-bg: #ffe1e1;
+      --danger: #c01616;
+      --ok-bg: #e8fff1;
+      --ok: #106b34;
+      --warn-bg: #fff3d8;
+      --warn: #8a5200;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(80, 92, 255, .25), transparent 360px),
+        radial-gradient(circle at 100% 0%, rgba(255, 60, 190, .18), transparent 380px),
+        var(--bg);
+      color: #fff;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 38px 18px 56px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 28px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.1);
+      border: 1px solid rgba(255,255,255,.14);
+      color: rgba(255,255,255,.9);
+      font-size: 14px;
+    }
+
+    h1 {
+      margin: 20px 0 0;
+      max-width: 820px;
+      font-size: clamp(35px, 6vw, 64px);
+      line-height: .98;
+      letter-spacing: -0.055em;
+    }
+
+    .lead {
+      margin: 22px 0 0;
+      max-width: 720px;
+      color: #d6d6dd;
+      font-size: 18px;
+      line-height: 1.7;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .feature {
+      padding: 18px;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.13);
+      background: rgba(255,255,255,.07);
+    }
+
+    .feature b { display: block; margin-bottom: 6px; }
+    .feature span { color: #b9bbc5; font-size: 13px; line-height: 1.45; }
+
+    .result {
+      padding: 28px;
+      border-radius: 34px;
+      border: 1px solid rgba(255,255,255,.13);
+      background: rgba(255,255,255,.1);
+      backdrop-filter: blur(15px);
+      box-shadow: 0 20px 70px rgba(0,0,0,.35);
+    }
+
+    .result-label {
+      margin: 0;
+      color: #d6d6dd;
+      font-size: 14px;
+    }
+
+    .score-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 18px;
+      margin-top: 10px;
+    }
+
+    #score {
+      font-size: clamp(42px, 7vw, 64px);
+      font-weight: 800;
+      letter-spacing: -.06em;
+    }
+
+    #badge {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: #fff;
+      color: #111;
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .bar {
+      height: 20px;
+      border-radius: 999px;
+      background: #050505;
+      overflow: hidden;
+      margin-top: 24px;
+    }
+
+    #barFill {
+      width: 0%;
+      height: 100%;
+      background: #fff;
+      border-radius: 999px;
+      transition: width .3s ease;
+    }
+
+    .risk {
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 24px;
+      background: rgba(0,0,0,.48);
+    }
+
+    .risk h2 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .risk p {
+      margin: 9px 0 0;
+      line-height: 1.6;
+      color: #d6d6dd;
+    }
+
+    .metrics-top {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .top-metric {
+      border-radius: 20px;
+      padding: 16px;
+      background: rgba(255,255,255,.1);
+    }
+
+    .top-metric span {
+      display: block;
+      color: #d6d6dd;
+      font-size: 13px;
+    }
+
+    .top-metric b {
+      display: block;
+      margin-top: 6px;
+      font-size: 24px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 28px;
+    }
+
+    .card {
+      color: var(--text);
+      background: var(--card);
+      border-radius: 34px;
+      padding: 28px;
+      box-shadow: 0 20px 70px rgba(0,0,0,.25);
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: -.03em;
+    }
+
+    .card p {
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .drop {
+      margin-top: 22px;
+      min-height: 210px;
+      border: 1.5px dashed #cfcfd6;
+      background: #fbfbfc;
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 26px;
+      cursor: pointer;
+      transition: background .15s ease, border-color .15s ease;
+    }
+
+    .drop:hover, .drop.drag {
+      background: #f1f5f9;
+      border-color: #111;
+    }
+
+    .upload-icon {
+      font-size: 44px;
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+
+    .drop b { display: block; }
+    .drop span {
+      margin-top: 10px;
+      color: #686b74;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    input[type=file] { display: none; }
+
+    .error {
+      display: none;
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    .status {
+      min-height: 20px;
+      margin-top: 12px;
+      color: #686b74;
+      font-size: 13px;
+    }
+
+    .settings {
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 26px;
+      background: #f7f7f8;
+    }
+
+    .settings-title {
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    label.small {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 14px;
+    }
+
+    input[type=range] {
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    .hint {
+      margin: 9px 0 0;
+      font-size: 13px;
+      color: #686b74;
+    }
+
+    .checkbox {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 18px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .mode-title {
+      margin-top: 18px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .mode-grid.three {
+      grid-template-columns: repeat(3,1fr);
+    }
+
+    .mode-btn {
+      min-height: 46px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: #fff;
+      color: #111;
+      cursor: pointer;
+      font-weight: 800;
+      padding: 8px 10px;
+    }
+
+    .mode-btn.active {
+      background: #111;
+      color: #fff;
+      border-color: #111;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 800;
+    }
+
+    #recalc {
+      flex: 1;
+      min-height: 54px;
+      border: 0;
+      border-radius: 18px;
+      background: #111;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    #recalc:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    #reset {
+      width: 62px;
+      min-height: 54px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 20px;
+    }
+
+    .preview-box {
+      margin-top: 22px;
+      min-height: 360px;
+      border: 1px solid #e5e5e8;
+      border-radius: 28px;
+      background: #f4f4f5;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #previewImage, #previewPdf {
+      display: none;
+      max-width: 100%;
+      max-height: 560px;
+      object-fit: contain;
+    }
+
+    #emptyPreview {
+      max-width: 460px;
+      padding: 40px;
+      text-align: center;
+      color: #686b74;
+    }
+
+    .details {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .detail {
+      padding: 16px;
+      border: 1px solid #e5e5e8;
+      border-radius: 20px;
+    }
+
+    .detail span {
+      display: block;
+      color: #686b74;
+      font-size: 13px;
+    }
+
+    .detail b {
+      display: block;
+      margin-top: 6px;
+      font-size: 23px;
+    }
+
+    .tariff {
+      display: none;
+      margin-top: 22px;
+      padding: 16px;
+      border-radius: 22px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .tariff.standard {
+      display: block;
+      color: var(--ok);
+      background: var(--ok-bg);
+    }
+
+    .tariff.high {
+      display: block;
+      color: var(--warn);
+      background: var(--warn-bg);
+    }
+
+    .ink-grid {
+      display: none;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .bw-color-grid {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .big-metric {
+      border: 1px solid #e5e5e8;
+      border-radius: 22px;
+      padding: 18px;
+      background: #fff;
+    }
+
+    .big-metric span {
+      display: block;
+      color: #686b74;
+      font-size: 13px;
+    }
+
+    .big-metric b {
+      display: block;
+      margin-top: 6px;
+      font-size: 28px;
+    }
+
+    .ink {
+      border: 1px solid #e5e5e8;
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .ink span {
+      display: block;
+      color: #686b74;
+      font-size: 12px;
+    }
+
+    .ink b {
+      display: block;
+      margin-top: 5px;
+      font-size: 20px;
+    }
+
+    .pages {
+      display: none;
+      margin-top: 22px;
+      padding: 16px;
+      border: 1px solid #e5e5e8;
+      border-radius: 24px;
+    }
+
+    .pages-title {
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .page-row {
+      display: grid;
+      grid-template-columns: 82px 1fr 76px;
+      gap: 10px;
+      align-items: center;
+      margin: 9px 0;
+      font-size: 14px;
+    }
+
+    .mini {
+      height: 12px;
+      border-radius: 999px;
+      background: #eeeeef;
+      overflow: hidden;
+    }
+
+    .mini > div {
+      height: 100%;
+      width: 0%;
+      background: #111;
+      border-radius: 999px;
+    }
+
+    .formula {
+      margin-top: 22px;
+      padding: 18px;
+      border-radius: 24px;
+      background: #111;
+      color: #d6d6dd;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .formula b { color: #fff; }
+
+    #workCanvas {
+      display: none;
+    }
+
+    @media (max-width: 920px) {
+      .hero, .grid { grid-template-columns: 1fr; }
+      .features { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .ink-grid { grid-template-columns: 1fr 1fr; }
+      .bw-color-grid { grid-template-columns: 1fr; }
+      .mode-grid.three { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .wrap { padding: 22px 12px 36px; }
+      .card, .result { padding: 20px; border-radius: 26px; }
+      .score-row { flex-direction: column; align-items: flex-start; }
+      .metrics-top, .details, .mode-grid { grid-template-columns: 1fr; }
+      .ink-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="workCanvas"></canvas>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="pill">％ Анализ залитости и расхода краски</div>
+        <h1>Проверка цветного и чёрно-белого расхода в документе</h1>
+        <p class="lead">Загрузите PNG, JPG/JPEG или PDF. Сайт отдельно посчитает чёрно-белый расход, цветной расход, площадь заполнения и примерное CMYK/TAC-покрытие.</p>
+
+        <div class="features">
+          <div class="feature"><b>Залитость по площади</b><span>Сколько процентов страницы не белое</span></div>
+          <div class="feature"><b>Ч/Б расход</b><span>Чёрный и серый тонер отдельно</span></div>
+          <div class="feature"><b>Цветной расход</b><span>Цветные пиксели отдельно от серых</span></div>
+        </div>
+      </div>
+
+      <aside class="result">
+        <p class="result-label" id="scoreLabel">Основной показатель</p>
+        <div class="score-row">
+          <div id="score">0.00%</div>
+          <div id="badge">Минимально</div>
+        </div>
+        <div class="bar"><div id="barFill"></div></div>
+
+        <div class="risk">
+          <h2 id="riskTitle">Почти пустой файл</h2>
+          <p id="riskText">Большая часть файла похожа на белый или почти белый фон.</p>
+        </div>
+
+        <div class="metrics-top" id="metricsTop">
+          <div class="top-metric"><span>Ч/Б расход</span><b id="bwMetric">0.00%</b></div>
+          <div class="top-metric"><span>Цветной расход</span><b id="colorMetric">0.00%</b></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="grid">
+      <section class="card">
+        <h2>Загрузите файл</h2>
+        <p>Поддерживаются PNG, JPG/JPEG и PDF. Расчёт выполняется прямо в браузере.</p>
+
+        <label class="drop" id="drop">
+          <div class="upload-icon">⇧</div>
+          <b>Нажмите, чтобы выбрать файл</b>
+          <span id="fileName">PNG, JPG/JPEG или PDF</span>
+          <input id="fileInput" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg,application/pdf,.pdf" />
+        </label>
+
+        <div class="error" id="error"></div>
+        <div class="status" id="status"></div>
+
+        <div class="settings">
+          <div class="settings-title">Настройки расчёта</div>
+
+          <div class="mode-title">Основной режим для цены</div>
+          <div class="mode-grid three">
+            <button id="calcArea" class="mode-btn" type="button">Площадь</button>
+            <button id="calcBw" class="mode-btn active" type="button">Ч/Б расход</button>
+            <button id="calcColor" class="mode-btn" type="button">Цветной расход</button>
+          </div>
+          <p class="hint">Для печати удобно смотреть отдельно: сколько ушло чёрного/серого тонера и сколько ушло цветной краски. Основной режим можно переключать.</p>
+
+          <label class="small">Порог белого фона для площади: <span id="thresholdText">245</span></label>
+          <input id="threshold" type="range" min="180" max="255" value="245" />
+          <p class="hint">Этот порог влияет только на показатель “залитость по площади”. На расход краски он не влияет.</p>
+
+          <label class="small">Порог повышенной цены: <span id="priceThresholdText">50</span>%</label>
+          <input id="priceThreshold" type="range" min="1" max="100" value="50" />
+
+          <label class="checkbox">
+            <input id="ignoreTransparent" type="checkbox" checked />
+            Не учитывать прозрачные пиксели
+          </label>
+
+          <div class="mode-title">Для PDF</div>
+          <div class="mode-grid">
+            <button id="modeFirst" class="mode-btn" type="button">Только 1 страница</button>
+            <button id="modeAll" class="mode-btn active" type="button">Все страницы</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="recalc" type="button" disabled>Пересчитать</button>
+          <button id="reset" type="button">↻</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Предпросмотр и детализация</h2>
+        <p>Для PDF показывается первая страница, а процент может считаться по всем страницам.</p>
+
+        <div class="preview-box">
+          <div id="emptyPreview">Пока файл не загружен. После загрузки здесь появится изображение или первая страница PDF.</div>
+          <img id="previewImage" alt="Предпросмотр изображения" />
+          <canvas id="previewPdf"></canvas>
+        </div>
+
+        <div class="details" id="details">
+          <div class="detail"><span>Проанализировано пикселей</span><b id="totalPixels">0</b></div>
+          <div class="detail"><span>Залитых пикселей по площади</span><b id="filledPixels">0</b></div>
+          <div class="detail"><span>Страниц PDF</span><b id="pdfPages">—</b></div>
+          <div class="detail"><span>Проанализировано страниц</span><b id="analyzedPages">0</b></div>
+        </div>
+
+        <div class="tariff" id="tariffBox"></div>
+
+        <div class="bw-color-grid" id="bwColorGrid">
+          <div class="big-metric"><span>Ч/Б расход</span><b id="bwValue">0.00%</b></div>
+          <div class="big-metric"><span>Цветной расход</span><b id="colorValue">0.00%</b></div>
+          <div class="big-metric"><span>Общий расход</span><b id="totalInkValue">0.00%</b></div>
+        </div>
+
+        <div class="ink-grid" id="inkGrid">
+          <div class="ink"><span>Cyan</span><b id="cValue">0.00%</b></div>
+          <div class="ink"><span>Magenta</span><b id="mValue">0.00%</b></div>
+          <div class="ink"><span>Yellow</span><b id="yValue">0.00%</b></div>
+          <div class="ink"><span>Black</span><b id="kValue">0.00%</b></div>
+          <div class="ink"><span>TAC total</span><b id="tacValue">0.00%</b></div>
+        </div>
+
+        <div class="pages" id="pagesBlock">
+          <div class="pages-title">Показатель по страницам</div>
+          <div id="pagesList"></div>
+        </div>
+
+        <div class="formula">
+          <b>Ч/Б расход:</b> считается только для серых, чёрных и почти серых пикселей.  
+          <br><b>Цветной расход:</b> считается только для пикселей, где RGB-каналы заметно отличаются друг от друга.  
+          <br><b>CMYK/TAC:</b> справочно показывает примерное покрытие C, M, Y, K и суммарное цветовое покрытие.
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module">
+    import * as pdfjsLib from './pdf.min.mjs';
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs';
+
+    const state = {
+      file: null,
+      fileType: '',
+      pdfMode: 'all',
+      calcMode: 'bw',
+      threshold: 245,
+      priceThreshold: 50,
+      ignoreTransparent: true,
+      previewUrl: '',
+      busy: false,
+      lastTotals: null,
+      lastPageStats: [],
+      lastKind: '',
+      lastPdfPages: 0,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    const el = {
+      workCanvas: $('workCanvas'),
+      fileInput: $('fileInput'),
+      drop: $('drop'),
+      fileName: $('fileName'),
+      error: $('error'),
+      status: $('status'),
+      threshold: $('threshold'),
+      thresholdText: $('thresholdText'),
+      priceThreshold: $('priceThreshold'),
+      priceThresholdText: $('priceThresholdText'),
+      ignoreTransparent: $('ignoreTransparent'),
+      modeFirst: $('modeFirst'),
+      modeAll: $('modeAll'),
+      calcArea: $('calcArea'),
+      calcBw: $('calcBw'),
+      calcColor: $('calcColor'),
+      recalc: $('recalc'),
+      reset: $('reset'),
+      scoreLabel: $('scoreLabel'),
+      score: $('score'),
+      badge: $('badge'),
+      barFill: $('barFill'),
+      riskTitle: $('riskTitle'),
+      riskText: $('riskText'),
+      metricsTop: $('metricsTop'),
+      bwMetric: $('bwMetric'),
+      colorMetric: $('colorMetric'),
+      emptyPreview: $('emptyPreview'),
+      previewImage: $('previewImage'),
+      previewPdf: $('previewPdf'),
+      details: $('details'),
+      totalPixels: $('totalPixels'),
+      filledPixels: $('filledPixels'),
+      pdfPages: $('pdfPages'),
+      analyzedPages: $('analyzedPages'),
+      tariffBox: $('tariffBox'),
+      bwColorGrid: $('bwColorGrid'),
+      bwValue: $('bwValue'),
+      colorValue: $('colorValue'),
+      totalInkValue: $('totalInkValue'),
+      inkGrid: $('inkGrid'),
+      cValue: $('cValue'),
+      mValue: $('mValue'),
+      yValue: $('yValue'),
+      kValue: $('kValue'),
+      tacValue: $('tacValue'),
+      pagesBlock: $('pagesBlock'),
+      pagesList: $('pagesList'),
+    };
+
+    function runTests() {
+      const white = countStatsFromRgba(new Uint8ClampedArray([255,255,255,255]), 245, true);
+      console.assert(white.total === 1 && white.areaFilled === 0, 'white pixel should be empty by area');
+      console.assert(Math.abs(getBwPercent(white) - 0) < 0.0001, 'white pixel should use 0 bw ink');
+
+      const black = countStatsFromRgba(new Uint8ClampedArray([0,0,0,255]), 245, true);
+      console.assert(black.total === 1 && black.areaFilled === 1, 'black pixel should be filled');
+      console.assert(Math.abs(getBwPercent(black) - 100) < 0.0001, 'black pixel should use 100% bw ink');
+      console.assert(Math.abs(getKPercent(black) - 100) < 0.0001, 'black pixel K should be 100%');
+
+      const transparent = countStatsFromRgba(new Uint8ClampedArray([0,0,0,0]), 245, true);
+      console.assert(transparent.total === 0 && transparent.transparent === 1, 'transparent pixel should be ignored');
+
+      const half = countStatsFromRgba(new Uint8ClampedArray([255,255,255,255,0,0,0,255]), 245, true);
+      console.assert(half.total === 2 && half.areaFilled === 1, 'half area');
+      console.assert(Math.abs(getAreaPercent(half) - 50) < 0.0001, 'half area percent');
+      console.assert(Math.abs(getBwPercent(half) - 50) < 0.0001, 'half bw percent');
+
+      const midGray = countStatsFromRgba(new Uint8ClampedArray([128,128,128,255]), 245, true);
+      console.assert(getAreaPercent(midGray) === 100, 'gray area should be 100 by area');
+      console.assert(getBwPercent(midGray) > 49 && getBwPercent(midGray) < 50, 'gray bw ink should be about 49.8');
+
+      const red = countStatsFromRgba(new Uint8ClampedArray([255,0,0,255]), 245, true);
+      console.assert(Math.abs(getColorPercent(red) - 100) < 0.0001, 'red color should be 100');
+      console.assert(Math.abs(getTacPercent(red) - 200) < 0.0001, 'red TAC should be 200');
+    }
+
+    function setError(message) {
+      el.error.textContent = message || '';
+      el.error.style.display = message ? 'block' : 'none';
+    }
+
+    function setStatus(message) {
+      el.status.textContent = message || '';
+    }
+
+    function setBusy(value) {
+      state.busy = value;
+      el.recalc.disabled = value || !state.file;
+      el.recalc.textContent = value ? 'Идёт анализ...' : 'Пересчитать';
+    }
+
+    function formatPercent(value) {
+      return value.toFixed(2) + '%';
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function getAreaPercent(totals) {
+      return totals.total ? (totals.areaFilled / totals.total) * 100 : 0;
+    }
+
+    function getBwPercent(totals) {
+      return totals.total ? (totals.bwInkSum / totals.total) * 100 : 0;
+    }
+
+    function getColorPercent(totals) {
+      return totals.total ? (totals.colorInkSum / totals.total) * 100 : 0;
+    }
+
+    function getTotalInkPercent(totals) {
+      return getBwPercent(totals) + getColorPercent(totals);
+    }
+
+    function getCPercent(totals) {
+      return totals.total ? (totals.cSum / totals.total) * 100 : 0;
+    }
+
+    function getMPercent(totals) {
+      return totals.total ? (totals.mSum / totals.total) * 100 : 0;
+    }
+
+    function getYPercent(totals) {
+      return totals.total ? (totals.ySum / totals.total) * 100 : 0;
+    }
+
+    function getKPercent(totals) {
+      return totals.total ? (totals.kSum / totals.total) * 100 : 0;
+    }
+
+    function getTacPercent(totals) {
+      return totals.total ? (totals.tacSum / totals.total) * 100 : 0;
+    }
+
+    function getMainPercent(totals) {
+      if (!totals) return 0;
+      if (state.calcMode === 'area') return getAreaPercent(totals);
+      if (state.calcMode === 'color') return getColorPercent(totals);
+      return getBwPercent(totals);
+    }
+
+    function getMainLabel() {
+      if (state.calcMode === 'area') return 'Залитость по площади';
+      if (state.calcMode === 'color') return 'Цветной расход';
+      return 'Ч/Б расход';
+    }
+
+    function getRisk(percent) {
+      const threshold = state.priceThreshold;
+
+      if (percent > threshold) {
+        return {
+          badge: 'Повышенный тариф',
+          title: 'Повышенная цена',
+          text: `Показатель выше ${threshold}%, поэтому можно применять повышенный тариф.`,
+        };
+      }
+
+      return {
+        badge: 'Обычный тариф',
+        title: 'Обычная цена',
+        text: `Показатель не превышает ${threshold}%, поэтому подходит обычный тариф.`,
+      };
+    }
+
+    function rgbToCmyk(r, g, b) {
+      const R = r / 255;
+      const G = g / 255;
+      const B = b / 255;
+
+      const K = 1 - Math.max(R, G, B);
+
+      if (K >= 1) {
+        return { c: 0, m: 0, y: 0, k: 1, tac: 1 };
+      }
+
+      const C = (1 - R - K) / (1 - K);
+      const M = (1 - G - K) / (1 - K);
+      const Y = (1 - B - K) / (1 - K);
+
+      return {
+        c: C,
+        m: M,
+        y: Y,
+        k: K,
+        tac: C + M + Y + K,
+      };
+    }
+
+    function countStatsFromRgba(data, threshold, ignoreTransparent) {
+      let total = 0;
+      let areaFilled = 0;
+      let transparent = 0;
+      let dark = 0;
+      let colored = 0;
+
+      let bwInkSum = 0;
+      let colorInkSum = 0;
+      let cSum = 0;
+      let mSum = 0;
+      let ySum = 0;
+      let kSum = 0;
+      let tacSum = 0;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const a = data[i + 3];
+
+        if (ignoreTransparent && a < 20) {
+          transparent += 1;
+          continue;
+        }
+
+        total += 1;
+
+        const brightness = (r + g + b) / 3;
+        const colorSpread = Math.max(r, g, b) - Math.min(r, g, b);
+
+        const isDarkEnough = brightness < threshold;
+        const isColoredEnough = colorSpread > 18 && brightness < 252;
+
+        if (brightness < 150) dark += 1;
+        if (isColoredEnough) colored += 1;
+        if (isDarkEnough || isColoredEnough) areaFilled += 1;
+
+        // Separate black/gray usage from color usage.
+        // Gray-like pixels go to BW. Colorful pixels go to Color.
+        const alphaFactor = a / 255;
+        const ink = (1 - brightness / 255) * alphaFactor;
+        const isColorPixel = colorSpread > 18 && brightness < 252;
+
+        if (isColorPixel) {
+          colorInkSum += ink;
+        } else {
+          bwInkSum += ink;
+        }
+
+        // Approximate RGB -> CMYK/TAC, useful for color documents.
+        const cmyk = rgbToCmyk(r, g, b);
+        cSum += cmyk.c * alphaFactor;
+        mSum += cmyk.m * alphaFactor;
+        ySum += cmyk.y * alphaFactor;
+        kSum += cmyk.k * alphaFactor;
+        tacSum += cmyk.tac * alphaFactor;
+      }
+
+      return {
+        total,
+        areaFilled,
+        transparent,
+        dark,
+        colored,
+        bwInkSum,
+        colorInkSum,
+        cSum,
+        mSum,
+        ySum,
+        kSum,
+        tacSum,
+      };
+    }
+
+    function analyzeCanvas(canvas) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx || !canvas.width || !canvas.height) {
+        return {
+          total: 0,
+          areaFilled: 0,
+          transparent: 0,
+          dark: 0,
+          colored: 0,
+          bwInkSum: 0,
+          colorInkSum: 0,
+          cSum: 0,
+          mSum: 0,
+          ySum: 0,
+          kSum: 0,
+          tacSum: 0,
+        };
+      }
+
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      return countStatsFromRgba(imageData.data, state.threshold, state.ignoreTransparent);
+    }
+
+    function addTotals(target, source) {
+      target.total += source.total;
+      target.areaFilled += source.areaFilled;
+      target.transparent += source.transparent;
+      target.dark += source.dark;
+      target.colored += source.colored;
+      target.bwInkSum += source.bwInkSum;
+      target.colorInkSum += source.colorInkSum;
+      target.cSum += source.cSum;
+      target.mSum += source.mSum;
+      target.ySum += source.ySum;
+      target.kSum += source.kSum;
+      target.tacSum += source.tacSum;
+    }
+
+    function emptyTotals() {
+      return {
+        total: 0,
+        areaFilled: 0,
+        transparent: 0,
+        dark: 0,
+        colored: 0,
+        bwInkSum: 0,
+        colorInkSum: 0,
+        cSum: 0,
+        mSum: 0,
+        ySum: 0,
+        kSum: 0,
+        tacSum: 0,
+      };
+    }
+
+    function updateResults(totals, pageStats, kind, pdfPages = 0) {
+      state.lastTotals = totals;
+      state.lastPageStats = pageStats;
+      state.lastKind = kind;
+      state.lastPdfPages = pdfPages;
+
+      updateResultsFromLast();
+    }
+
+    function updateResultsFromLast() {
+      const totals = state.lastTotals;
+      if (!totals) return;
+
+      const mainPercent = getMainPercent(totals);
+      const risk = getRisk(mainPercent);
+
+      el.scoreLabel.textContent = getMainLabel();
+      el.score.textContent = formatPercent(mainPercent);
+      el.barFill.style.width = clamp(state.calcMode === 'tac' ? mainPercent / 4 : mainPercent, 0, 100) + '%';
+      el.badge.textContent = risk.badge;
+      el.riskTitle.textContent = risk.title;
+      el.riskText.textContent = risk.text;
+
+      el.metricsTop.style.display = 'grid';
+      el.bwMetric.textContent = formatPercent(getBwPercent(totals));
+      el.colorMetric.textContent = formatPercent(getColorPercent(totals));
+
+      el.details.style.display = 'grid';
+      el.totalPixels.textContent = totals.total.toLocaleString('ru-RU');
+      el.filledPixels.textContent = totals.areaFilled.toLocaleString('ru-RU');
+      el.pdfPages.textContent = state.lastPdfPages ? String(state.lastPdfPages) : '—';
+      el.analyzedPages.textContent = String(state.lastPageStats.length);
+
+      el.tariffBox.className = 'tariff ' + (mainPercent > state.priceThreshold ? 'high' : 'standard');
+      el.tariffBox.textContent =
+        mainPercent > state.priceThreshold
+          ? `Повышенный тариф: ${getMainLabel()} = ${formatPercent(mainPercent)}, это выше ${state.priceThreshold}%.`
+          : `Обычный тариф: ${getMainLabel()} = ${formatPercent(mainPercent)}, это не выше ${state.priceThreshold}%.`;
+
+      el.bwColorGrid.style.display = 'grid';
+      el.bwValue.textContent = formatPercent(getBwPercent(totals));
+      el.colorValue.textContent = formatPercent(getColorPercent(totals));
+      el.totalInkValue.textContent = formatPercent(getTotalInkPercent(totals));
+
+      el.inkGrid.style.display = 'grid';
+      el.cValue.textContent = formatPercent(getCPercent(totals));
+      el.mValue.textContent = formatPercent(getMPercent(totals));
+      el.yValue.textContent = formatPercent(getYPercent(totals));
+      el.kValue.textContent = formatPercent(getKPercent(totals));
+      el.tacValue.textContent = formatPercent(getTacPercent(totals));
+
+      const pageStats = state.lastPageStats.map((page) => {
+        let percent = page.bw;
+        if (state.calcMode === 'area') percent = page.area;
+        if (state.calcMode === 'color') percent = page.color;
+        return { page: page.page, percent };
+      });
+
+      if (pageStats.length > 1) {
+        el.pagesBlock.style.display = 'block';
+        el.pagesList.innerHTML = pageStats.map((page) => {
+          const width = clamp(page.percent, 0, 100);
+          return `
+            <div class="page-row">
+              <span>Стр. ${page.page}</span>
+              <div class="mini"><div style="width:${width}%"></div></div>
+              <span style="text-align:right;font-weight:800">${formatPercent(page.percent)}</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        el.pagesBlock.style.display = 'none';
+        el.pagesList.innerHTML = '';
+      }
+    }
+
+    function showImagePreview(url) {
+      el.emptyPreview.style.display = 'none';
+      el.previewPdf.style.display = 'none';
+      el.previewImage.src = url;
+      el.previewImage.style.display = 'block';
+    }
+
+    function showPdfPreview() {
+      el.emptyPreview.style.display = 'none';
+      el.previewImage.style.display = 'none';
+      el.previewPdf.style.display = 'block';
+    }
+
+    function resetPreview() {
+      el.emptyPreview.style.display = 'block';
+      el.previewImage.style.display = 'none';
+      el.previewPdf.style.display = 'none';
+      el.previewImage.removeAttribute('src');
+      el.pagesBlock.style.display = 'none';
+      el.pagesList.innerHTML = '';
+    }
+
+    function pageStatsFromTotals(page, totals) {
+      return {
+        page,
+        area: getAreaPercent(totals),
+        bw: getBwPercent(totals),
+        color: getColorPercent(totals),
+        tac: getTacPercent(totals),
+      };
+    }
+
+    async function analyzeImage(file) {
+      setBusy(true);
+      setError('');
+      setStatus('Открываю изображение...');
+
+      try {
+        if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+        state.previewUrl = URL.createObjectURL(file);
+
+        const img = new Image();
+        img.src = state.previewUrl;
+
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+        });
+
+        const maxSide = 1600;
+        const ratio = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const width = Math.max(1, Math.round(img.naturalWidth * ratio));
+        const height = Math.max(1, Math.round(img.naturalHeight * ratio));
+
+        el.workCanvas.width = width;
+        el.workCanvas.height = height;
+
+        const ctx = el.workCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const totals = analyzeCanvas(el.workCanvas);
+        const pageStats = [pageStatsFromTotals(1, totals)];
+
+        showImagePreview(state.previewUrl);
+        updateResults(totals, pageStats, 'image', 0);
+        setStatus('Готово.');
+      } catch (error) {
+        console.error(error);
+        setError('Не получилось открыть изображение. Попробуйте другой PNG или JPG файл.\n' + (error.message || String(error)));
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function renderPdfPage(pdf, pageNumber, canvas, maxSide = 1600) {
+      const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({ scale: 1 });
+      const ratio = Math.min(maxSide / Math.max(viewport.width, viewport.height), 2);
+      const scaled = page.getViewport({ scale: ratio });
+
+      canvas.width = Math.round(scaled.width);
+      canvas.height = Math.round(scaled.height);
+
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: ctx, viewport: scaled }).promise;
+    }
+
+    async function analyzePdf(file) {
+      setBusy(true);
+      setError('');
+      setStatus('Читаю PDF...');
+
+      try {
+        const buffer = await file.arrayBuffer();
+
+        const loadingTask = pdfjsLib.getDocument({
+          data: buffer,
+          useWorkerFetch: false,
+          isEvalSupported: false,
+        });
+
+        const pdf = await loadingTask.promise;
+        const pagesToAnalyze = state.pdfMode === 'first' ? 1 : pdf.numPages;
+
+        const totals = emptyTotals();
+        const pageStats = [];
+
+        for (let pageNumber = 1; pageNumber <= pagesToAnalyze; pageNumber += 1) {
+          setStatus(`Анализ PDF: страница ${pageNumber} из ${pagesToAnalyze}...`);
+
+          await renderPdfPage(pdf, pageNumber, el.workCanvas);
+          const result = analyzeCanvas(el.workCanvas);
+
+          addTotals(totals, result);
+          pageStats.push(pageStatsFromTotals(pageNumber, result));
+
+          if (pageNumber === 1) {
+            el.previewPdf.width = el.workCanvas.width;
+            el.previewPdf.height = el.workCanvas.height;
+
+            const previewCtx = el.previewPdf.getContext('2d');
+            previewCtx.clearRect(0, 0, el.previewPdf.width, el.previewPdf.height);
+            previewCtx.drawImage(el.workCanvas, 0, 0);
+          }
+        }
+
+        showPdfPreview();
+        updateResults(totals, pageStats, 'pdf', pdf.numPages);
+        setStatus('Готово.');
+      } catch (error) {
+        console.error(error);
+        setError(
+          'Не получилось прочитать PDF.\n\n' +
+          'Проверьте, что рядом с index.html лежат файлы pdf.min.mjs и pdf.worker.min.mjs.\n' +
+          'Также сайт нужно открывать через GitHub Pages или локальный сервер, а не просто двойным кликом по файлу.\n\n' +
+          'Детали ошибки: ' + (error.message || String(error))
+        );
+        setStatus('');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+
+      state.file = file;
+      el.fileName.textContent = file.name;
+      el.recalc.disabled = false;
+      setError('');
+      setStatus('');
+
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      const isPdf = file.type === 'application/pdf' || ext === 'pdf';
+      const isImage = file.type.startsWith('image/') || ['png', 'jpg', 'jpeg'].includes(ext);
+
+      if (isPdf) {
+        state.fileType = 'pdf';
+        await analyzePdf(file);
+        return;
+      }
+
+      if (isImage) {
+        state.fileType = 'image';
+        await analyzeImage(file);
+        return;
+      }
+
+      state.fileType = '';
+      setError('Поддерживаются только PNG, JPG/JPEG и PDF.');
+    }
+
+    async function recalc() {
+      if (!state.file) return;
+      if (state.fileType === 'pdf') await analyzePdf(state.file);
+      if (state.fileType === 'image') await analyzeImage(state.file);
+    }
+
+    function updatePdfModeButtons() {
+      el.modeFirst.classList.toggle('active', state.pdfMode === 'first');
+      el.modeAll.classList.toggle('active', state.pdfMode === 'all');
+    }
+
+    function updateCalcModeButtons() {
+      el.calcArea.classList.toggle('active', state.calcMode === 'area');
+      el.calcBw.classList.toggle('active', state.calcMode === 'bw');
+      el.calcColor.classList.toggle('active', state.calcMode === 'color');
+    }
+
+    function setCalcMode(mode) {
+      state.calcMode = mode;
+      updateCalcModeButtons();
+      updateResultsFromLast();
+    }
+
+    function resetAll() {
+      if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+
+      state.file = null;
+      state.fileType = '';
+      state.previewUrl = '';
+      state.pdfMode = 'all';
+      state.calcMode = 'bw';
+      state.threshold = 245;
+      state.priceThreshold = 50;
+      state.ignoreTransparent = true;
+      state.lastTotals = null;
+      state.lastPageStats = [];
+
+      el.fileInput.value = '';
+      el.fileName.textContent = 'PNG, JPG/JPEG или PDF';
+      el.threshold.value = '245';
+      el.thresholdText.textContent = '245';
+      el.priceThreshold.value = '50';
+      el.priceThresholdText.textContent = '50';
+      el.ignoreTransparent.checked = true;
+      el.recalc.disabled = true;
+
+      setError('');
+      setStatus('');
+      resetPreview();
+      updatePdfModeButtons();
+      updateCalcModeButtons();
+
+      el.scoreLabel.textContent = 'Основной показатель';
+      el.score.textContent = '0.00%';
+      el.barFill.style.width = '0%';
+      el.badge.textContent = 'Минимально';
+      el.riskTitle.textContent = 'Почти пустой файл';
+      el.riskText.textContent = 'Большая часть файла похожа на белый или почти белый фон.';
+      el.metricsTop.style.display = 'none';
+      el.details.style.display = 'none';
+      el.bwColorGrid.style.display = 'none';
+      el.inkGrid.style.display = 'none';
+      el.tariffBox.className = 'tariff';
+      el.tariffBox.textContent = '';
+    }
+
+    el.fileInput.addEventListener('change', (event) => {
+      handleFile(event.target.files[0]);
+    });
+
+    el.drop.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      el.drop.classList.add('drag');
+    });
+
+    el.drop.addEventListener('dragleave', () => {
+      el.drop.classList.remove('drag');
+    });
+
+    el.drop.addEventListener('drop', (event) => {
+      event.preventDefault();
+      el.drop.classList.remove('drag');
+      handleFile(event.dataTransfer.files[0]);
+    });
+
+    el.threshold.addEventListener('input', (event) => {
+      state.threshold = Number(event.target.value);
+      el.thresholdText.textContent = String(state.threshold);
+    });
+
+    el.threshold.addEventListener('change', recalc);
+
+    el.priceThreshold.addEventListener('input', (event) => {
+      state.priceThreshold = Number(event.target.value);
+      el.priceThresholdText.textContent = String(state.priceThreshold);
+      updateResultsFromLast();
+    });
+
+    el.ignoreTransparent.addEventListener('change', (event) => {
+      state.ignoreTransparent = event.target.checked;
+      recalc();
+    });
+
+    el.modeFirst.addEventListener('click', () => {
+      state.pdfMode = 'first';
+      updatePdfModeButtons();
+      if (state.fileType === 'pdf') recalc();
+    });
+
+    el.modeAll.addEventListener('click', () => {
+      state.pdfMode = 'all';
+      updatePdfModeButtons();
+      if (state.fileType === 'pdf') recalc();
+    });
+
+    el.calcArea.addEventListener('click', () => setCalcMode('area'));
+    el.calcBw.addEventListener('click', () => setCalcMode('bw'));
+    el.calcColor.addEventListener('click', () => setCalcMode('color'));
+
+    el.recalc.addEventListener('click', recalc);
+    el.reset.addEventListener('click', resetAll);
+
+    runTests();
+  </script>
+</body>
+</html>
